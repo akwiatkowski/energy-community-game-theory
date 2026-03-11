@@ -1,0 +1,15 @@
+[project]
+name = "energy-community-game-theory"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mesa>=3.5",
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "scipy",
+    "seaborn",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ipykernel"]
