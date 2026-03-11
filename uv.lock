@@ -232,6 +232,7 @@ dependencies = [
     { name = "pandas" },
     { name = "scipy" },
     { name = "seaborn" },
+    { name = "tqdm" },
 ]
 
 [package.optional-dependencies]
@@ -251,6 +252,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "scipy" },
     { name = "seaborn" },
+    { name = "tqdm" },
 ]
 provides-extras = ["dev"]
 

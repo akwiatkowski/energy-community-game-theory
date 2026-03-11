@@ -131,6 +131,26 @@ def load_weather(weather_dir: Path) -> pd.DataFrame:
     return combined
 
 
+# ── Index alignment ──────────────────────────────────────────────────────
+
+
+def compute_common_index(
+    base_load: pd.Series,
+    base_pv: pd.Series,
+    heat_pump_load: pd.Series | None = None,
+) -> pd.DatetimeIndex:
+    """Return the hourly DatetimeIndex where all input series overlap.
+
+    This is the same intersection logic used internally by
+    ``generate_household_profiles``, exposed so that callers (e.g. the
+    runner module) can align spot prices to the exact same period.
+    """
+    common_index = base_load.index.intersection(base_pv.index)
+    if heat_pump_load is not None:
+        common_index = common_index.intersection(heat_pump_load.index)
+    return common_index
+
+
 # ── Profile generation ───────────────────────────────────────────────────
 
 
