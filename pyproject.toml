@@ -9,6 +9,7 @@ dependencies = [
     "matplotlib",
     "scipy",
     "seaborn",
+    "networkx>=3.6.1",
 ]
 
 [project.optional-dependencies]

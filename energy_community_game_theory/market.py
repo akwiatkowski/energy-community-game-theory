@@ -100,7 +100,11 @@ class MarketResult:
 
 # ── Clearing algorithm ───────────────────────────────────────────────────
 
-def clear_market(orders: list[Order], config: SimConfig) -> MarketResult:
+def clear_market(
+    orders: list[Order],
+    config: SimConfig,
+    spot_price_pln: float = 0.0,
+) -> MarketResult:
     """Run a uniform-price call auction and settle against the grid.
 
     Algorithm
@@ -214,6 +218,7 @@ def clear_market(orders: list[Order], config: SimConfig) -> MarketResult:
     settlements = _settle(
         orders, buys, sells, buy_remaining, sell_remaining,
         bi, si, trades, clearing_price, total_volume, config,
+        spot_price_pln=spot_price_pln,
     )
 
     return MarketResult(
@@ -236,6 +241,7 @@ def _settle(
     clearing_price: float | None,
     total_volume: float,
     config: SimConfig,
+    spot_price_pln: float = 0.0,
 ) -> dict[int, AgentSettlement]:
     """Compute per-agent settlement including grid fallback."""
     # Collect all agent IDs that participated
@@ -280,17 +286,15 @@ def _settle(
         settlements[aid].total_cost_pln += rem * config.grid_retail_price
 
     # ── Grid fallback for unmatched sells ────────────────────────────
-    # Sellers export to grid at spot price.  We don't have per-hour spot
-    # price here — that's passed at a higher level in later phases.
-    # For now, sellers receive 0 for grid exports (conservative assumption;
-    # Phase 4 will pass spot price through config or as an argument).
+    # Sellers export to grid at spot price (PLN/kWh).
     for i in range(len(sells)):
         rem = sell_remaining[i]
         if rem < EPSILON:
             continue
         aid = sells[i].agent_id
         settlements[aid].grid_sold_kwh += rem
-        # Grid export revenue: currently 0 (spot price injected in Phase 4)
+        # Revenue from grid export (negative cost = income)
+        settlements[aid].total_cost_pln -= rem * spot_price_pln
 
     return settlements
 
