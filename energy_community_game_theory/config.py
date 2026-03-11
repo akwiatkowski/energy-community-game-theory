@@ -73,6 +73,14 @@ class SimConfig:
     weather_dir: Path = field(default_factory=lambda: _DATA_ROOT / "weather")
     ninja_weather_dir: Path = field(default_factory=lambda: _NINJA_ROOT)
 
+    # ── Community market ─────────────────────────────────────────────
+    # Fraction (0.0–1.0) of the variable distribution charge waived for
+    # energy traded within the community.  Represents energy cluster
+    # policy support under Ustawa o OZE, Art. 2 pkt 15a.
+    # 0.0 = no discount (full distribution charge on community trades),
+    # 1.0 = full waiver (community trades exempt from distribution charge).
+    community_distribution_discount: float = 0.0
+
     # ── Simulation time ──────────────────────────────────────────────
     # Year to simulate (used when selecting capacity-factor data).
     simulation_year: int = 2023
