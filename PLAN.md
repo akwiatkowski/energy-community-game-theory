@@ -277,6 +277,45 @@ Run the model under different tariff structures and compare outcomes:
 - [ ] Write-up: methodology, results, conclusions (paper-style)
 - [ ] Performance optimization if needed (numba/vectorization for inner loops)
 
+## Phase 7: Long-Term Offline Simulation
+
+Run 1-year or multi-year simulations offline (outside notebooks) and export structured JSON results that can be post-processed into a `RESULTS_LONG_TERM.md` report.
+
+### 7.1 Offline Simulation Runner (`long_run.py`)
+- [ ] CLI entry point: `mise exec -- uv run python -m energy_community_game_theory.long_run`
+- [ ] Configurable via command-line args or YAML: n_households, n_years, seed, strategy mix, discount, battery penetration
+- [ ] Full-year simulation (8760h) or multi-year (repeat annual data with different seeds per year)
+- [ ] Multiple scenario runs: baseline (grid-only), community with each strategy mix, policy variants
+- [ ] Progress reporting to stderr (tqdm)
+
+### 7.2 JSON Output Schema (`results/`)
+- [ ] One JSON file per scenario run, e.g. `results/run_2023_mixed_s42.json`
+- [ ] Contents:
+  - Run metadata: config, seed, n_hours, elapsed_seconds, timestamp
+  - Per-agent final state: strategy, total_cost, cost decomposition, equipment
+  - Aggregate metrics: mean_cost, total_volume, hours_with_trades, strategy_distribution
+  - Welfare analysis: savings vs baseline, strategy Shapley values
+  - Time series (sampled monthly): strategy counts, clearing prices, trading volume
+- [ ] Summary index file `results/index.json` listing all runs with key metrics
+
+### 7.3 Report Generator (`generate_report.py`)
+- [ ] Reads `results/*.json`, computes cross-run statistics
+- [ ] Generates `RESULTS_LONG_TERM.md` with:
+  - Multi-year cost trends and convergence
+  - Strategy evolution over 12+ months (do strategies stabilise?)
+  - Seasonal patterns (summer surplus vs winter deficit)
+  - Welfare decomposition across full year (not just 720h sample)
+  - Comparison across scenarios (discount levels, battery penetration)
+  - Tables and inline statistics (no images — pure markdown)
+
+### 7.4 Makefile Targets
+- [ ] `make long-run`: execute all scenarios (~10-30 min)
+- [ ] `make report`: generate RESULTS_LONG_TERM.md from JSON
+- [ ] `make long-run report`: both in sequence
+
+### 7.5 Tests
+- [ ] test_long_run.py: JSON schema validation, report generation from fixture data
+
 ## Key Design Decisions
 
 1. **Hourly resolution** - Matches data granularity, sufficient for strategic analysis. 15-min possible later.

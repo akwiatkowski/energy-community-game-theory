@@ -1,6 +1,7 @@
 [project]
 name = "energy-community-game-theory"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 requires-python = ">=3.12"
 dependencies = [
     "mesa>=3.5",
@@ -16,4 +17,4 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ipykernel", "jupyterlab"]
+dev = ["pytest", "ipykernel", "jupyterlab", "ipywidgets"]

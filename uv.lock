@@ -478,6 +478,7 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "ipykernel" },
+    { name = "ipywidgets" },
     { name = "jupyterlab" },
     { name = "pytest" },
 ]
@@ -486,6 +487,7 @@ dev = [
 requires-dist = [
     { name = "altair" },
     { name = "ipykernel", marker = "extra == 'dev'" },
+    { name = "ipywidgets", marker = "extra == 'dev'" },
     { name = "jupyterlab", marker = "extra == 'dev'" },
     { name = "matplotlib" },
     { name = "mesa", specifier = ">=3.5" },
