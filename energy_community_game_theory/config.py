@@ -81,6 +81,17 @@ class SimConfig:
     # 1.0 = full waiver (community trades exempt from distribution charge).
     community_distribution_discount: float = 0.0
 
+    # ── Evolutionary dynamics ─────────────────────────────────────────
+    # Probability of random strategy switch during Fermi imitation.
+    # Higher values increase exploration noise.
+    mutation_rate: float = 0.01
+
+    # β parameter of the Fermi imitation function (Szabó & Tőke 1998).
+    # Controls how deterministic imitation is:
+    #   β → 0:  coin flip (random drift)
+    #   β → ∞:  always copy if peer is better (deterministic)
+    selection_strength: float = 10.0
+
     # ── Simulation time ──────────────────────────────────────────────
     # Year to simulate (used when selecting capacity-factor data).
     simulation_year: int = 2023

@@ -135,6 +135,8 @@ def run_simulation(
         spot_prices=spot_prices,
         config=config,
         initial_strategies=initial_strategies,
+        mutation_rate=config.mutation_rate,
+        selection_strength=config.selection_strength,
         seed=seed,
     )
 

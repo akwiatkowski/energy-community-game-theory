@@ -1,4 +1,4 @@
-.PHONY: test test-v sync notebook clean
+.PHONY: test test-v sync notebook notebook-02 notebook-03 notebook-04 notebooks clean
 
 # Run all tests
 test:
@@ -12,12 +12,30 @@ test-v:
 sync:
 	mise exec -- uv sync
 
-# Execute the single-run notebook in-place (saves outputs)
-notebook:
+# Execute individual notebooks in-place (saves outputs)
+notebook-02:
 	mise exec -- uv run --extra dev jupyter nbconvert \
 		--to notebook --execute --inplace \
 		--ExecutePreprocessor.timeout=300 \
 		notebooks/02_single_run.ipynb
+
+notebook-03:
+	mise exec -- uv run --extra dev jupyter nbconvert \
+		--to notebook --execute --inplace \
+		--ExecutePreprocessor.timeout=600 \
+		notebooks/03_strategy_evolution.ipynb
+
+notebook-04:
+	mise exec -- uv run --extra dev jupyter nbconvert \
+		--to notebook --execute --inplace \
+		--ExecutePreprocessor.timeout=600 \
+		notebooks/04_policy_experiments.ipynb
+
+# Execute all notebooks sequentially
+notebooks: notebook-02 notebook-03 notebook-04
+
+# Alias: execute notebook 02 only (backwards compatible)
+notebook: notebook-02
 
 # Remove cached/generated files
 clean:
