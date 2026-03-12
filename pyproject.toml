@@ -11,7 +11,9 @@ dependencies = [
     "seaborn",
     "networkx>=3.6.1",
     "tqdm",
+    "solara",
+    "altair",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ipykernel"]
+dev = ["pytest", "ipykernel", "jupyterlab"]

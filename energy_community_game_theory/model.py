@@ -50,6 +50,12 @@ class HouseholdAgent(Agent):
         self.period_payoff: float = 0.0  # accumulated over imitation period
         self.total_cost: float = 0.0  # cumulative total cost
 
+        # Cost decomposition accumulators (PLN, cumulative)
+        self.community_bought_cost: float = 0.0
+        self.grid_bought_cost: float = 0.0
+        self.community_sold_revenue: float = 0.0
+        self.grid_sold_revenue: float = 0.0
+
     def produce_orders(self) -> list:
         """Generate market orders for the current hour."""
         h = self.model.current_hour
@@ -70,12 +76,34 @@ class HouseholdAgent(Agent):
         """Update payoff and cumulative cost from hourly settlement.
 
         Payoff = negative cost (lower cost → higher payoff).
+        Also accumulates per-source cost decomposition fields.
         """
         if settlement is None:
             return
         self.total_cost += settlement.total_cost_pln
         # Lower cost → higher payoff
         self.period_payoff -= settlement.total_cost_pln
+
+        # Cost decomposition: re-derive per-source costs from settlement fields.
+        # Community buy cost = qty × (clearing_price + discounted distribution charge)
+        dist_charge = self.model.config.distribution_charge * (
+            1.0 - self.model.config.community_distribution_discount
+        )
+        self.community_bought_cost += settlement.community_bought_kwh * (
+            settlement.community_price_pln + dist_charge
+        )
+        # Grid buy cost = qty × retail price
+        self.grid_bought_cost += (
+            settlement.grid_bought_kwh * self.model.config.grid_retail_price
+        )
+        # Community sell revenue = qty × clearing_price (positive = money in)
+        self.community_sold_revenue += (
+            settlement.community_sold_kwh * settlement.community_price_pln
+        )
+        # Grid sell revenue = qty × spot_price (positive = money in)
+        self.grid_sold_revenue += (
+            settlement.grid_sold_kwh * self.model.current_spot
+        )
 
     def reset_period(self) -> None:
         """Zero period payoff for the next imitation period."""
@@ -174,6 +202,10 @@ class CommunityModel(Model):
                 "strategy": lambda a: a.strategy.value,
                 "total_cost_pln": "total_cost",
                 "battery_soc_frac": lambda a: a.battery.soc_fraction,
+                "community_bought_cost": "community_bought_cost",
+                "grid_bought_cost": "grid_bought_cost",
+                "community_sold_revenue": "community_sold_revenue",
+                "grid_sold_revenue": "grid_sold_revenue",
             },
         )
 

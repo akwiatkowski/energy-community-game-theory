@@ -434,6 +434,24 @@ class TestDataCollector:
         assert "total_cost_pln" in df.columns
         assert "battery_soc_frac" in df.columns
 
+    def test_cost_decomposition_reporters(self):
+        """Agent-level cost decomposition reporters populate correctly."""
+        n = 48
+        profiles = [
+            _make_profile(n, load=2.0, pv=0.0, battery_kwh=0.0),
+            _make_profile(n, load=0.0, pv=2.0, battery_kwh=0.0),
+        ]
+        strats = [StrategyType.COOPERATIVE, StrategyType.COOPERATIVE]
+        spot = np.full(n, 0.40)
+        model = CommunityModel(profiles, spot, initial_strategies=strats, seed=42)
+
+        model.step()
+        df = model.datacollector.get_agent_vars_dataframe()
+
+        for col in ["community_bought_cost", "grid_bought_cost",
+                     "community_sold_revenue", "grid_sold_revenue"]:
+            assert col in df.columns
+
     def test_strategy_tracking_over_time(self):
         """Agent strategy values are recorded each step."""
         n = 48
@@ -451,3 +469,99 @@ class TestDataCollector:
         # All strategies should be valid StrategyType values
         valid = {s.value for s in StrategyType}
         assert set(df["strategy"].unique()).issubset(valid)
+
+
+# ── TestCostDecomposition ───────────────────────────────────────────────
+
+
+class TestCostDecomposition:
+    """Cost decomposition accumulators on HouseholdAgent."""
+
+    def test_fields_exist(self):
+        """Cost decomposition fields are initialized to zero."""
+        n = 48
+        profiles = [_make_profile(n)]
+        spot = np.full(n, 0.40)
+        model = CommunityModel(profiles, spot, seed=42)
+        agent = list(model.agents_by_type[HouseholdAgent])[0]
+
+        assert agent.community_bought_cost == 0.0
+        assert agent.grid_bought_cost == 0.0
+        assert agent.community_sold_revenue == 0.0
+        assert agent.grid_sold_revenue == 0.0
+
+    def test_decomposition_sums_to_total(self):
+        """Sum of cost components equals total_cost after simulation."""
+        n = 168  # 1 week
+        profiles = [
+            _make_profile(n, load=2.0, pv=0.0, battery_kwh=0.0),  # buyer
+            _make_profile(n, load=0.0, pv=2.0, battery_kwh=0.0),  # seller
+        ]
+        strats = [StrategyType.COOPERATIVE, StrategyType.COOPERATIVE]
+        spot = np.full(n, 0.40)
+        model = CommunityModel(profiles, spot, initial_strategies=strats, seed=42)
+
+        for _ in range(n):
+            model.step()
+
+        for agent in model.agents_by_type[HouseholdAgent]:
+            # total_cost = bought_costs - sold_revenues
+            reconstructed = (
+                agent.community_bought_cost
+                + agent.grid_bought_cost
+                - agent.community_sold_revenue
+                - agent.grid_sold_revenue
+            )
+            assert reconstructed == pytest.approx(agent.total_cost, abs=1e-9)
+
+    def test_buyer_accumulates_bought_costs(self):
+        """A net buyer should have positive bought costs."""
+        n = 48
+        profiles = [
+            _make_profile(n, load=2.0, pv=0.0, battery_kwh=0.0),  # buyer
+            _make_profile(n, load=0.0, pv=2.0, battery_kwh=0.0),  # seller
+        ]
+        strats = [StrategyType.COOPERATIVE, StrategyType.COOPERATIVE]
+        spot = np.full(n, 0.40)
+        model = CommunityModel(profiles, spot, initial_strategies=strats, seed=42)
+
+        for _ in range(n):
+            model.step()
+
+        buyer = list(model.agents_by_type[HouseholdAgent])[0]
+        assert buyer.community_bought_cost > 0 or buyer.grid_bought_cost > 0
+
+    def test_seller_accumulates_revenue(self):
+        """A net seller should have positive sold revenue."""
+        n = 48
+        profiles = [
+            _make_profile(n, load=2.0, pv=0.0, battery_kwh=0.0),  # buyer
+            _make_profile(n, load=0.0, pv=2.0, battery_kwh=0.0),  # seller
+        ]
+        strats = [StrategyType.COOPERATIVE, StrategyType.COOPERATIVE]
+        spot = np.full(n, 0.40)
+        model = CommunityModel(profiles, spot, initial_strategies=strats, seed=42)
+
+        for _ in range(n):
+            model.step()
+
+        seller = list(model.agents_by_type[HouseholdAgent])[1]
+        assert seller.community_sold_revenue > 0 or seller.grid_sold_revenue > 0
+
+    def test_grid_only_has_no_community_costs(self):
+        """Autarkic agents (grid-only effective) have zero community costs."""
+        n = 48
+        profiles = [
+            _make_profile(n, load=2.0, pv=0.0, battery_kwh=0.0),
+            _make_profile(n, load=0.0, pv=2.0, battery_kwh=0.0),
+        ]
+        strats = [StrategyType.AUTARKIC, StrategyType.AUTARKIC]
+        spot = np.full(n, 0.40)
+        model = CommunityModel(profiles, spot, initial_strategies=strats, seed=42)
+
+        for _ in range(n):
+            model.step()
+
+        for agent in model.agents_by_type[HouseholdAgent]:
+            assert agent.community_bought_cost == pytest.approx(0.0)
+            assert agent.community_sold_revenue == pytest.approx(0.0)
